@@ -1,0 +1,75 @@
+
+def negate(literal):
+    if literal.startswith("~"):
+        return literal[1:]
+    return "~" + literal
+
+
+def resolve(c1, c2):
+    resolvents = []
+
+    for literal in c1:
+        opposite = negate(literal)
+
+        if opposite in c2:
+            new_clause = (c1 - {literal}) | (c2 - {opposite})
+
+            # Remove tautological clauses
+            if not any(negate(x) in new_clause for x in new_clause):
+                resolvents.append(frozenset(new_clause))
+
+    return resolvents
+
+
+def resolution(kb, query):
+    clauses = [frozenset(c) for c in kb]
+
+    # Add negation of query
+    clauses.append(frozenset([negate(query)]))
+
+    print("Initial Knowledge Base:")
+    for c in clauses:
+        print(c)
+
+    print("\nResolution Steps:")
+
+    while True:
+        new_clauses = set()
+
+        for i in range(len(clauses)):
+            for j in range(i + 1, len(clauses)):
+                resolvents = resolve(clauses[i], clauses[j])
+
+                for r in resolvents:
+                    if len(r) == 0:
+                        print("Empty clause derived: {}")
+                        print("\nQuery is PROVED!")
+                        return True
+
+                    if r not in clauses:
+                        new_clauses.add(r)
+
+        if not new_clauses:
+            print("\nQuery cannot be proved.")
+            return False
+
+        for clause in new_clauses:
+            print(clause)
+
+        clauses.extend(new_clauses)
+
+
+# Knowledge Base in CNF
+# P -> Q  = ~P OR Q
+# Q -> R  = ~Q OR R
+# P is true
+
+kb = [
+    {"~P", "Q"},
+    {"~Q", "R"},
+    {"P"}
+]
+
+query = "R"
+
+resolution(kb, query)
